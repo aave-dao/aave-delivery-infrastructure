@@ -147,6 +147,8 @@ contract CCIPAdapter is ICCIPAdapter, BaseAdapter, IAny2EVMMessageReceiver, IERC
       return ChainIds.GNOSIS;
     } else if (nativeChainId == uint64(7281642695469137430)) {
       return ChainIds.TEMPO;
+    } else if (nativeChainId == uint64(6370580034781731079)) {
+      return ChainIds.ARC;
     }
     return nativeChainId;
   }
@@ -175,6 +177,8 @@ contract CCIPAdapter is ICCIPAdapter, BaseAdapter, IAny2EVMMessageReceiver, IERC
       return uint64(465200170687744372);
     } else if (infraChainId == ChainIds.TEMPO) {
       return uint64(7281642695469137430);
+    } else if (infraChainId == ChainIds.ARC) {
+      return uint64(6370580034781731079);
     }
     return infraChainId;
   }
