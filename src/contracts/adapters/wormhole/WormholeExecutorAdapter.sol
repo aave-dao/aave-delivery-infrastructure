@@ -208,6 +208,8 @@ contract WormholeExecutorAdapter is BaseAdapter, IWormholeExecutorAdapter, IVaaV
       return ChainIds.MEGAETH;
     } else if (nativeChainId == 68) {
       return ChainIds.TEMPO;
+    } else if (nativeChainId == 71) {
+      return ChainIds.ARC;
     } else {
       return 0;
     }
@@ -253,6 +255,8 @@ contract WormholeExecutorAdapter is BaseAdapter, IWormholeExecutorAdapter, IVaaV
       return 64;
     } else if (infraChainId == ChainIds.TEMPO) {
       return 68;
+    } else if (infraChainId == ChainIds.ARC) {
+      return 71;
     } else {
       return 0;
     }

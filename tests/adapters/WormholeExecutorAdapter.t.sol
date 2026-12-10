@@ -151,6 +151,11 @@ contract WormholeExecutorAdapterTest is BaseAdapterTest {
     assertEq(adapter.infraToNativeChainId(ChainIds.TEMPO), 68);
   }
 
+  function test_arcChainIdMapping() public view {
+    assertEq(adapter.nativeToInfraChainId(71), ChainIds.ARC);
+    assertEq(adapter.infraToNativeChainId(ChainIds.ARC), 71);
+  }
+
   // -------------------------------------------------------------------------
   // forwardMessage
   // -------------------------------------------------------------------------
