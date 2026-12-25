@@ -1,10 +1,10 @@
 
-import { getRPCUrl, ChainId } from "@bgd-labs/rpc-env";
+import { ChainId, diffFoundryStorageLayout, getRPCUrl } from "@aave-dao/toolbox";
 import { execSync } from "child_process";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { Client, createClient, getAddress, Hex, http } from "viem";
 import { getStorageAt } from "viem/actions";
-import {GovernanceV3Arbitrum, GovernanceV3Avalanche, GovernanceV3Base, GovernanceV3BNB, GovernanceV3Ethereum, GovernanceV3Gnosis, GovernanceV3Linea, GovernanceV3Metis, GovernanceV3Optimism, GovernanceV3Polygon, GovernanceV3Scroll, GovernanceV3ZkSync} from '@bgd-labs/aave-address-book'
+import {GovernanceV3Arbitrum, GovernanceV3Avalanche, GovernanceV3Base, GovernanceV3BNB, GovernanceV3Ethereum, GovernanceV3Gnosis, GovernanceV3Linea, GovernanceV3Metis, GovernanceV3Optimism, GovernanceV3Polygon, GovernanceV3Scroll, GovernanceV3ZkSync} from '@aave-dao/aave-address-book'
 
 const CHAIN_ID_API_KEY_MAP = {
   [ChainId.mainnet]: process.env.ETHERSCAN_API_KEY_MAINNET,
@@ -34,6 +34,18 @@ const getImplementationStorageSlot = async (client: Client, address: Hex) => {
   })) as Hex;
 };
 
+// replaces type ids with the type's name and size, as the ids differ between builds
+const readStorageLayout = (path: string) => {
+  const layout = JSON.parse(readFileSync(path, "utf8"));
+  const describe = (id: string) => `${layout.types[id].label} (${layout.types[id].numberOfBytes} bytes)`;
+  for (const type of Object.values<any>(layout.types)) {
+    if (type.key) type.key = describe(type.key);
+    if (type.base) type.base = describe(type.base);
+    type.members?.forEach((member) => (member.type = describe(member.type)));
+  }
+  return layout;
+};
+
 async function snapshotCCC({ CHAIN_ID, CROSS_CHAIN_CONTROLLER }, isEmergencyMode = false) {
   const client = createClient({ transport: http(getRPCUrl(CHAIN_ID)) });
   const impl = bytes32toAddress(
@@ -51,9 +63,9 @@ async function snapshotCCC({ CHAIN_ID, CROSS_CHAIN_CONTROLLER }, isEmergencyMode
   const command = `mkdir -p reports/${CHAIN_ID} && forge inspect --json ${destination}:CrossChainController${isEmergencyMode ? 'WithEmergencyMode' : ''} storage > reports/${CHAIN_ID}/${isEmergencyMode ? 'emergency_storage' : 'storage'}_${CROSS_CHAIN_CONTROLLER}.json`;
   execSync(command);
 
-  execSync(
-    `npx @bgd-labs/aave-cli diff-storage reports/${CHAIN_ID}/${isEmergencyMode ? 'emergency_storage' : 'storage'}_${CROSS_CHAIN_CONTROLLER}.json  reports/${isEmergencyMode ? 'emergency_storage_new' : 'storage_new'}.json -o diffs/storage/${CHAIN_ID}.md`,
-  )
+  const layoutBefore = readStorageLayout(`reports/${CHAIN_ID}/${isEmergencyMode ? 'emergency_storage' : 'storage'}_${CROSS_CHAIN_CONTROLLER}.json`);
+  const layoutAfter = readStorageLayout(`reports/${isEmergencyMode ? 'emergency_storage_new' : 'storage_new'}.json`);
+  writeFileSync(`diffs/storage/${CHAIN_ID}.md`, `\`\`\`diff\n${diffFoundryStorageLayout(layoutBefore, layoutAfter)}\`\`\`\n`);
 }
 
 async function diffReference() {
